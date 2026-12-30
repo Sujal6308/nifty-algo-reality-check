@@ -1,0 +1,160 @@
+//@lipi=2
+indicator("Support, Resistance & Trendlines", overlay=true, max_lines_count=60, max_labels_count=30)
+
+// Clean minimal chart overlay — ONLY:
+//   1. Horizontal Support & Resistance levels (from confirmed swing pivots)
+//   2. Upper (resistance) & Lower (support) Trendlines
+
+pivotLen   = input.int(5, "Pivot Strength (left/right bars)", minval=2, maxval=20)
+srTolPct   = input.float(0.12, "S/R Cluster Tolerance (%)", minval=0.02, maxval=1.0, step=0.02)
+lineExtend = input.int(15, "Extend Lines Right (bars)", minval=0, maxval=60)
+showSR     = input.bool(true, "Show Support & Resistance")
+showTL     = input.bool(true, "Show Trendlines")
+
+// Confirmed Swing Highs & Lows
+ph = talib.pivothigh(high, pivotLen, pivotLen)
+pl = talib.pivotlow(low, pivotLen, pivotLen)
+
+static float lastH1 = na
+static int   lastH1Idx = na
+static float lastH2 = na
+static int   lastH2Idx = na
+
+static float lastL1 = na
+static int   lastL1Idx = na
+static float lastL2 = na
+static int   lastL2Idx = na
+
+static array<float> pivPrices = array.new_float(0)
+static array<int>   pivTypes  = array.new_int(0)
+int maxStored = 20
+bool newPivot = not na(ph) or not na(pl)
+
+if not na(ph) {
+    lastH2    := lastH1
+    lastH2Idx := lastH1Idx
+    lastH1    := ph
+    lastH1Idx := bar_index - pivotLen
+    array.push(pivPrices, ph)
+    array.push(pivTypes, 1)
+    if array.length(pivPrices) > maxStored {
+        array.shift(pivPrices)
+        array.shift(pivTypes)
+    }
+}
+
+if not na(pl) {
+    lastL2    := lastL1
+    lastL2Idx := lastL1Idx
+    lastL1    := pl
+    lastL1Idx := bar_index - pivotLen
+    array.push(pivPrices, pl)
+    array.push(pivTypes, -1)
+    if array.length(pivPrices) > maxStored {
+        array.shift(pivPrices)
+        array.shift(pivTypes)
+    }
+}
+
+// Find strongest Resistance (above/near price) & Support (below/near price)
+static float bestRes = na
+static float bestSup = na
+int pCount = array.length(pivPrices)
+
+if newPivot and pCount >= 3 {
+    float rBest = na
+    int   rScore = -1
+    float sBest = na
+    int   sScore = -1
+    for i = 0 to pCount - 1 {
+        float basePx = array.get(pivPrices, i)
+        float tol = basePx * (srTolPct / 100.0)
+        int touches = 0
+        float sumPx = 0.0
+        for j = 0 to pCount - 1 {
+            float pj = array.get(pivPrices, j)
+            if math.abs(pj - basePx) <= tol {
+                sumPx += pj
+                touches += 1
+            }
+        }
+        float avgPx = sumPx / touches
+        if touches >= 2 {
+            if avgPx >= close and touches > rScore {
+                rScore := touches
+                rBest  := avgPx
+            }
+            if avgPx < close and touches > sScore {
+                sScore := touches
+                sBest  := avgPx
+            }
+        }
+    }
+    bestRes := rBest
+    bestSup := sBest
+}
+
+// Draw cleanly on the latest bar only (fast, zero clutter)
+static line  resTL  = na
+static line  supTL  = na
+static line  resLvl = na
+static line  supLvl = na
+static label resLbl = na
+static label supLbl = na
+
+if barstate.islast {
+    int xEnd = bar_index + lineExtend
+    int xStartSR = math.max(0, bar_index - 120)
+
+    // Trendlines
+    bool hasUpper = not na(lastH1) and not na(lastH2) and lastH1Idx > lastH2Idx
+    bool hasLower = not na(lastL1) and not na(lastL2) and lastL1Idx > lastL2Idx
+
+    if showTL and hasUpper {
+        float slopeU = (lastH1 - lastH2) / (lastH1Idx - lastH2Idx)
+        float yEndU  = lastH1 + slopeU * (xEnd - lastH1Idx)
+        if na(resTL) {
+            resTL := line.new(lastH2Idx, lastH2, xEnd, yEndU, color=color.new(#3b82f6, 1.0), width=2)
+        } else {
+            line.set_xy1(resTL, lastH2Idx, lastH2)
+            line.set_xy2(resTL, xEnd, yEndU)
+        }
+    }
+
+    if showTL and hasLower {
+        float slopeL = (lastL1 - lastL2) / (lastL1Idx - lastL2Idx)
+        float yEndL  = lastL1 + slopeL * (xEnd - lastL1Idx)
+        if na(supTL) {
+            supTL := line.new(lastL2Idx, lastL2, xEnd, yEndL, color=color.new(#3b82f6, 1.0), width=2)
+        } else {
+            line.set_xy1(supTL, lastL2Idx, lastL2)
+            line.set_xy2(supTL, xEnd, yEndL)
+        }
+    }
+
+    // Horizontal Resistance
+    if showSR and not na(bestRes) {
+        if na(resLvl) {
+            resLvl := line.new(xStartSR, bestRes, xEnd, bestRes, color=color.new(#f59e0b, 1.0), width=2, style=line.style_solid)
+            resLbl := label.new(xEnd, bestRes, "R " + str.tostring(bestRes, "#.#"), style=label.style_none, textcolor=color.new(#f59e0b, 1.0), size=size.small)
+        } else {
+            line.set_xy1(resLvl, xStartSR, bestRes)
+            line.set_xy2(resLvl, xEnd, bestRes)
+            label.set_xy(resLbl, xEnd, bestRes)
+            label.set_text(resLbl, "R " + str.tostring(bestRes, "#.#"))
+        }
+    }
+
+    // Horizontal Support
+    if showSR and not na(bestSup) {
+        if na(supLvl) {
+            supLvl := line.new(xStartSR, bestSup, xEnd, bestSup, color=color.new(#22c55e, 1.0), width=2, style=line.style_solid)
+            supLbl := label.new(xEnd, bestSup, "S " + str.tostring(bestSup, "#.#"), style=label.style_none, textcolor=color.new(#22c55e, 1.0), size=size.small)
+        } else {
+            line.set_xy1(supLvl, xStartSR, bestSup)
+            line.set_xy2(supLvl, xEnd, bestSup)
+            label.set_xy(supLbl, xEnd, bestSup)
+            label.set_text(supLbl, "S " + str.tostring(bestSup, "#.#"))
+        }
+    }
+}

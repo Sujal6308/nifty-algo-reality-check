@@ -1,0 +1,4 @@
+trade_no,date,time_ist,instrument,timeframe,direction,setup,entry,stop_loss,risk_pts,exit_t1,exit_t2,exit_final,blended_pts,chart_rr,status,notes
+1,2026-12-30,10:56,BANKNIFTY,1m,SHORT,Break & retest of 63115 support / 38.2% Fib,63078,63130,52,62979,62886,62843,156.25,3.00,WIN,"Scaled out: 2 lots at T1 (62979), 1 lot at T2 (62886), 1 lot full exit at 62843 on BullishMarubozu/Harami reversal near 62782 multi-day support"
+2,2026-12-30,12:16,BANKNIFTY,1m,SHORT,Breakdown of 62782 multi-day green support,62775,62852,77,62620,,62620,155.00,2.01,WIN,"Target 62620 hit cleanly; market kept dropping to 62505.40. Paper test only (Rs. 0 risked)."
+3,2026-12-30,14:15,BANKNIFTY,1m,LONG,Ascending channel breakout + reclaim of 62604 (100% Fib),62604.15,62562.95,41.20,,,62622.15,18.00,0.44,WIN,"Immediate manual exit on TweezerTop rejection (~62690) — banked +18 pts instead of risking a reversal to SL."

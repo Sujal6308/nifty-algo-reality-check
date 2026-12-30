@@ -1,0 +1,27 @@
+# Large historical market datasets (download separately from Kaggle)
+Data/
+*.zip
+
+# Copyrighted reference PDFs
+*.pdf
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Generated backtest output artifacts
+trades_*.csv
+ml_*.csv
+feature_ranking*.csv
+low_turnover_equity.csv
+sector_mom_tax_equity.csv
+chart_analysis.html
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
