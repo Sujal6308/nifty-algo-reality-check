@@ -40,11 +40,16 @@ An honest, leak-free quantitative research project testing **retail intraday str
 - **`sector_momentum_tax_test.py`** — Clean 15-sector momentum tester with Rank Buffers (`6` / `8`) and **FIFO Indian STCG (20%) / LTCG (12.5%) lot tracking**.
 - **`backtester.py`**, **`single_rule_tester.py`**, **`audit_ema.py`** — Modular rule-based backtesting and audit scripts (with Yahoo Finance fallback).
 
-### Charting & Live Indicator Tools
-- **`auto_chart_analyzer.py`** — Generates a self-contained offline interactive HTML5 Canvas chart with Swing Highs/Lows, S/R zones, Trendlines, and Entry/SL/TP brackets.
-- **`live_chart_server.py`** — Lightweight stdlib local server (`http://127.0.0.1:8050`) that auto-refreshes Yahoo Finance candles every 60s.
-- **`sr_trendlines.lipi`** — Clean, minimal **GoCharting Lipi v2** indicator showing only confirmed **Support, Resistance, and Trendlines** (fast, pivot-triggered, zero timeouts).
-- **`paper_journal.csv`** — Sample forward-test paper-trading journal.
+### Charting & Extras (`extras/`)
+- **`auto_chart_analyzer.py`** — Generates a self-contained offline interactive HTML5 Canvas chart with Swing Highs/Lows, S/R zones, Trendlines, and Entry/SL/TP brackets *(for visual chart review, not backtesting)*.
+- **`extras/live_chart_server.py`** — Lightweight stdlib local server (`http://127.0.0.1:8050`) that auto-refreshes Yahoo Finance candles every 60s.
+- **`extras/sr_trendlines.lipi`** — Clean, minimal **GoCharting Lipi v2** indicator showing only confirmed **Support, Resistance, and Trendlines** (fast, pivot-triggered, zero timeouts).
+- **`extras/paper_journal.csv`** — Sample forward-test paper-trading journal.
+
+### Tests, CI & License
+- **`tests/test_sanity.py`** — `pytest` unit tests verifying causality (`shift(1)`), deadband churn control, no-overwrite position safety, corrupted CSV exclusion, and FY STCG/LTCG tax loss offsetting.
+- **`.github/workflows/ci.yml`** — GitHub Actions workflow running `pytest` on every push/PR to `main`.
+- **`LICENSE`** — MIT License.
 
 ### Reference Docs
 - **`features_and_patterns.md`** — Reference catalog of non-volume technical metrics and ~61 standard candlestick patterns.
@@ -52,13 +57,17 @@ An honest, leak-free quantitative research project testing **retail intraday str
 
 ---
 
-## Setup & Usage
+## Setup, Data & Tests
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt pytest
+pytest -q
 ```
 
-Download historical Nifty / Bank Nifty / sector CSVs separately into `Data/` (e.g., from Kaggle: *NSE Nifty 50 Minute Data 2015–2026*), then run any experiment:
+**Historical Dataset (not committed to git):**
+Download the Kaggle dataset **[NSE Nifty 50 Minute Data (2015–2026)](https://www.kaggle.com/datasets/debashis74017/nifty-50-minute-data)** by `debashis74017` and extract the CSVs into `Data/`.
+
+Then run any experiment:
 
 ```powershell
 # 24 popular 15m strategies + Top-K ensembles

@@ -46,11 +46,11 @@ SECTOR_FILES = [
     "NIFTY REALTY_day.csv",
     "NIFTY PSU BANK_day.csv",
     "NIFTY FIN SERVICE_day.csv",
-    "NIFTY COMMODITIES_day.csv",
     "NIFTY CONSUMPTION_day.csv",
     "NIFTY MNC_day.csv",
     "NIFTY PSE_day.csv",
 ]
+# NOTE: NIFTY COMMODITIES_day.csv excluded (1,182 corrupted daily spikes >12%, e.g., +51.2% on 2015-11-10).
 
 
 @dataclass

@@ -4,10 +4,13 @@ Auto Trendline, Support/Resistance & Entry/Exit Chart Analyzer
 Generates a self-contained interactive HTML candlestick chart (`chart_analysis.html`)
 with ZERO external CDN/library dependencies (works 100% offline in any browser):
 
-  1. Confirmed Swing Highs & Swing Lows (fractal pivot detection, zero look-ahead)
+  1. Confirmed Swing Highs & Swing Lows (fractal pivots, confirmed at i + right)
   2. Support & Resistance Zones (clustered pivots ranked by touch count)
   3. Automatic Uptrend (support) & Downtrend (resistance) Trendlines
   4. Candidate Entry, Stop-Loss (ATR-based) & Take-Profit (2:1 R:R) markers
+
+Note: Historical Entry/SL/TP overlays use S/R zones and trendlines fitted
+across the full displayed window for visual review — NOT for backtesting.
 
 Works with:
   - Any local CSV in `Data/` (default: Data/NIFTY 50_15minute.csv)

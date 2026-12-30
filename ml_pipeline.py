@@ -490,11 +490,11 @@ def main() -> None:
         best_tdf.to_csv(args.out, index=False)
         print(f"\nSaved best-threshold OOS trade log ({len(best_tdf)} trades) to: {args.out}")
 
-    # Quick permutation importance on a 5,000-row sample of test data
-    print("\n=== TOP 15 FEATURES (Out-of-Sample Permutation Importance) ===")
-    sample_idx = np.linspace(0, len(X_test) - 1, min(5000, len(X_test)), dtype=int)
+    # Permutation importance strictly on TRAIN sample (keep test set 100% untouched!)
+    print("\n=== TOP 15 FEATURES (Train-Set Permutation Importance) ===")
+    sample_idx = np.linspace(0, len(X_train) - 1, min(5000, len(X_train)), dtype=int)
     imp = permutation_importance(
-        model, X_test.iloc[sample_idx], y_test.iloc[sample_idx],
+        model, X_train.iloc[sample_idx], y_train.iloc[sample_idx],
         scoring="roc_auc", n_repeats=5, random_state=42
     )
     imp_df = pd.DataFrame({"Feature": feature_cols, "Importance": imp.importances_mean})

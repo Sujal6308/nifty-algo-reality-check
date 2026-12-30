@@ -154,7 +154,10 @@ def simulate_sector_strategy(
     total_ltcg_tax = 0.0
     total_costs = 0.0
     total_turnover = 0.0
-    fy_ltcg_used: dict[int, float] = {}
+    fy_stcg_net: dict[int, float] = {}
+    fy_ltcg_net: dict[int, float] = {}
+    fy_stcg_tax_paid: dict[int, float] = {}
+    fy_ltcg_tax_paid: dict[int, float] = {}
 
     cash_r_pre = daily_rate(cash_yield)
     cash_r_post = daily_rate(cash_yield * (1.0 - slab_tax))
@@ -216,13 +219,20 @@ def simulate_sector_strategy(
                         rem -= take
                     lots[sec] = new_lots
 
-                    # Apply tax on positive realized gains (simple conservative per-sale accrual)
-                    stcg_tax = max(realized_stcg, 0.0) * stcg_rate
-                    used = fy_ltcg_used.get(fy, 0.0)
-                    avail_exempt = max(ltcg_exemption - used, 0.0)
-                    taxable_ltcg = max(realized_ltcg - avail_exempt, 0.0)
-                    fy_ltcg_used[fy] = used + max(min(realized_ltcg, avail_exempt), 0.0)
-                    ltcg_tax = taxable_ltcg * ltcg_rate
+                    # Offset realized gains & losses cumulatively within the same FY
+                    prev_stcg_net = fy_stcg_net.get(fy, 0.0)
+                    new_stcg_net = prev_stcg_net + realized_stcg
+                    fy_stcg_net[fy] = new_stcg_net
+                    target_stcg_tax = max(new_stcg_net, 0.0) * stcg_rate
+                    stcg_tax = target_stcg_tax - fy_stcg_tax_paid.get(fy, 0.0)
+                    fy_stcg_tax_paid[fy] = target_stcg_tax
+
+                    prev_ltcg_net = fy_ltcg_net.get(fy, 0.0)
+                    new_ltcg_net = prev_ltcg_net + realized_ltcg
+                    fy_ltcg_net[fy] = new_ltcg_net
+                    target_ltcg_tax = max(new_ltcg_net - ltcg_exemption, 0.0) * ltcg_rate
+                    ltcg_tax = target_ltcg_tax - fy_ltcg_tax_paid.get(fy, 0.0)
+                    fy_ltcg_tax_paid[fy] = target_ltcg_tax
 
                     tax = stcg_tax + ltcg_tax
                     cost = sell_val * cost_pct
@@ -394,11 +404,16 @@ def main() -> None:
             args.capital * (1.0 + daily_rate(0.07 * (1.0 - args.slab_tax))) ** np.arange(len(dates)), index=dates
         )
         nifty_bh = args.capital * (nifty.loc[dates] / nifty.loc[dates[0]])
+        nifty_gain = max(float(nifty_bh.iloc[-1]) - args.capital, 0.0)
+        nifty_exit_tax = max(nifty_gain - 125_000.0, 0.0) * 0.125
+        nifty_bh_post = nifty_bh.copy()
+        nifty_bh_post.iloc[-1] = float(nifty_bh.iloc[-1]) - nifty_exit_tax
 
         rows = [
             eval_simple_benchmark("FD_7pct_PreTax", fd_pre),
             eval_simple_benchmark(f"FD_7pct_PostTax_{int(args.slab_tax*100)}%", fd_post),
-            eval_simple_benchmark("BuyHold_NIFTY50", nifty_bh),
+            eval_simple_benchmark("BuyHold_NIFTY50_PreTax", nifty_bh),
+            eval_simple_benchmark("BuyHold_NIFTY50_PostExit", nifty_bh_post),
         ]
 
         for name, freq, top_k, buf in configs:
